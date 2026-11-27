@@ -1,0 +1,21 @@
+# Statically linked against musl ON PURPOSE: it is what upstream publishes, and
+# it is why this package declares no library dependencies. Building it
+# dynamically would mean building from source, which for a Rust program of this
+# size means vendoring a large crate graph.
+atuin: statically-linked-binary [usr/bin/atuin]
+
+# Not going to Debian, so there is no ITP bug for a first upload to close.
+atuin: initial-upload-closes-no-bugs
+
+# embedded-library is inherent to a statically linked binary and not a separate
+# defect from the tag above - "ldd" reports "statically linked", so EVERY
+# dependency is embedded, which is the whole reason this package declares none.
+# lintian's check is aimed at a dynamically linked package that bundles its own
+# copy of a system library while the system copy sits beside it; that is not the
+# situation here.
+#
+# Not using a system libyaml would mean building atuin from source and linking
+# dynamically, which for a Rust program of this size means vendoring a large
+# crate graph - and would still leave the bundled SQLite that the same binary
+# carries.
+atuin: embedded-library libyaml [usr/bin/atuin]

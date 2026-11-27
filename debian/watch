@@ -1,0 +1,10 @@
+version=4
+# NOTIFICATION, and fetching too, but NOT verification - see
+# debian/orig-source.sh. Upstream publishes a per-artifact .sha256 rather than
+# a single sums file or a signature, which uscan's checksum support does not
+# handle.
+#
+# Matches "atuin-" and not "atuin-server-": the server is a separate program.
+opts="filenamemangle=s%.*/v?([\d.]+)/atuin-x86_64-unknown-linux-musl\.tar\.gz%atuin-$1.tar.gz%" \
+  https://github.com/atuinsh/atuin/releases \
+  (?:.*?/)?v?([\d.]+)/atuin-x86_64-unknown-linux-musl\.tar\.gz debian uupdate

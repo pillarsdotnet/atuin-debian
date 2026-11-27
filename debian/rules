@@ -1,0 +1,103 @@
+#!/usr/bin/make -f
+#
+# A binary repack. atuin is Rust, and building from source would mean vendoring
+# a large crate graph; upstream publishes a statically linked musl binary, so
+# this packages that.
+#
+# TWO CHECKSUM FILES, as in the ruff, uv and rumdl packages and for the same
+# reason: upstream's own sum covers the TARBALL and is checked by
+# debian/orig-source.sh, because dpkg-source unpacks the orig before this file
+# runs; debian/upstream/binary-sha256 then gives the build something to verify.
+#
+# THE SELF-TEST DOES NOT TOUCH THE USER'S HISTORY. atuin's whole job is a
+# database in ~/.atuin/data, and a build that ran "atuin history" or "atuin
+# import" against the builder's real one would be reading - or worse, writing -
+# a file that is none of a package build's business. Everything below runs with
+# HOME and ATUIN_* pointed at a throwaway directory, and the test asserts that
+# atuin created its database THERE.
+
+include /usr/share/dpkg/pkg-info.mk
+
+%:
+	dh $@
+
+override_dh_auto_configure:
+
+override_dh_auto_build:
+	sha256sum --check --strict debian/upstream/binary-sha256
+	mkdir -p debian/staged
+	install -m 0755 atuin debian/staged/atuin
+	for shell in bash zsh fish; do \
+	    ./debian/staged/atuin gen-completions --shell $$shell \
+	        > debian/staged/atuin.$$shell; \
+	done
+	# A manual page covering every subcommand. The generator here knows two
+	# help shapes: atuin has no "Commands:" block at all - it groups its 34
+	# subcommands under its own headings - so the version of this script in
+	# the estate's other packaging repositories would have produced a page
+	# with no COMMANDS section, silently. See the note in it.
+	./debian/make-manpage.sh ./debian/staged/atuin \
+	    "$(DEB_VERSION_UPSTREAM)" debian/staged/atuin.1 \
+	    "shell history with search, sync and statistics"
+
+override_dh_auto_install:
+	install -D -m 0755 debian/staged/atuin debian/atuin/usr/bin/atuin
+	install -D -m 0644 debian/staged/atuin.1 \
+	    debian/atuin/usr/share/man/man1/atuin.1
+	install -D -m 0644 debian/staged/atuin.bash \
+	    debian/atuin/usr/share/bash-completion/completions/atuin
+	install -D -m 0644 debian/staged/atuin.zsh \
+	    debian/atuin/usr/share/zsh/vendor-completions/_atuin
+	install -D -m 0644 debian/staged/atuin.fish \
+	    debian/atuin/usr/share/fish/vendor_completions.d/atuin.fish
+
+override_dh_auto_test:
+	./debian/staged/atuin --version
+	# That it can create and use a database, which is the thing this program
+	# is for and the thing a bad repack would break. Entirely inside a
+	# throwaway HOME - see the note at the top of this file.
+	$(RM) -r debian/staged/testhome
+	mkdir -p debian/staged/testhome
+	# A WRITE THEN A READ, which is what makes this a test of the program
+	# rather than of its argument parser: "history start" records a command
+	# and "stats" reads the database back and counts it.
+	#
+	# The path asserted is $$HOME/.atuin/data/history.db, which is where
+	# atuin puts it REGARDLESS of XDG_DATA_HOME - checked, because the first
+	# version of this test looked under $$HOME/.local/share/atuin and failed
+	# while atuin was working perfectly. XDG_* are still exported so that a
+	# builder with them set cannot redirect anything outside the throwaway
+	# home.
+	set -e; \
+	export HOME="$(CURDIR)/debian/staged/testhome"; \
+	export XDG_CONFIG_HOME="$$HOME/.config" XDG_DATA_HOME="$$HOME/.local/share"; \
+	export ATUIN_LOG=error; \
+	./debian/staged/atuin history start "true" >/dev/null 2>&1; \
+	test -f "$$HOME/.atuin/data/history.db" \
+	    || { echo "atuin created no history database under a throwaway HOME" >&2; \
+	         find "$$HOME" -type f 2>/dev/null >&2; exit 1; }; \
+	./debian/staged/atuin stats 2>/dev/null | grep -q 'Total commands: *1' \
+	    || { echo "atuin did not read back the command it recorded" >&2; \
+	         ./debian/staged/atuin stats >&2 2>&1 || true; exit 1; }
+	echo "recorded a command and read it back, in a throwaway HOME"
+	# And that the migration this estate's existing databases have applied
+	# is present, because a binary without it REFUSES to open them. This is
+	# the check that makes the difference between this package and the
+	# archive's older build.
+	grep -q "history author kind" debian/staged/atuin \
+	    || { echo "this binary lacks the 'history author kind' migration" >&2; \
+	         echo "it would refuse to open an existing atuin database" >&2; \
+	         exit 1; }
+	echo "migration 'history author kind' present"
+	$(RM) -r debian/staged/testhome
+
+override_dh_auto_clean:
+	dh_auto_clean
+	$(RM) -r debian/staged
+
+# Statically linked: nothing dynamic to scan, and leaving this on would leave
+# ${shlibs:Depends} unresolved and emit an empty Depends field.
+override_dh_shlibdeps:
+
+# Upstream ships it stripped already - measured, "file" reports "stripped".
+override_dh_strip:

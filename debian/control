@@ -1,0 +1,49 @@
+Source: atuin
+Section: utils
+Priority: optional
+Maintainer: Robert August Vincent II <pillarsdotnet@gmail.com>
+Build-Depends:
+ debhelper-compat (= 13),
+ help2man,
+Standards-Version: 4.7.0
+Homepage: https://github.com/atuinsh/atuin
+Rules-Requires-Root: no
+Vcs-Git: ssh://forgejo@forgejo.bobbalisa.org:65432/pillarsdotnet/atuin-debian.git
+Vcs-Browser: https://forgejo.bobbalisa.org/pillarsdotnet/atuin-debian
+
+Package: atuin
+Architecture: amd64
+Multi-Arch: foreign
+# ${misc:Depends} alone. The binary is statically linked, so it has no library
+# dependencies to declare, and naming one to fill the field would be false.
+# dpkg omits the field when the substitution is empty, which is correct and is
+# NOT the same as emitting an empty "Depends:" - that crashes
+# apt-xapian-index's relations plugin and aborts the index rebuild for the
+# whole system (Debian #1155492, Launchpad #2177236).
+Depends:
+ ${misc:Depends},
+Description: shell history with search, sync and statistics
+ atuin replaces the shell's history file with an SQLite database, recording
+ the working directory, exit status, duration and session for every command,
+ and offering a full-screen interactive search over them. It can synchronise
+ that history between machines through a server - its own or a self-hosted
+ one - with the contents encrypted before they leave the machine.
+ .
+ It also reports statistics over the history, keeps scripts and dotfiles in
+ the same synchronised store, and can expose history search to editors and
+ agents over MCP.
+ .
+ THE VERSION OF THIS PACKAGE MATTERS MORE THAN MOST, because atuin owns a
+ database it migrates forward. A binary older than the schema in
+ ~/.atuin/data/history.db refuses to run against it rather than downgrading
+ it, so a package that goes backwards does not merely lose features - it
+ leaves the recorded history unreadable until a newer binary is installed
+ again. This is why the Ubuntu archive's 18.19.0 is not usable on a machine
+ whose history has been through a later version, and why this estate builds
+ this package rather than taking the archive's.
+ .
+ This package repackages the upstream release binary, which is built against
+ musl and statically linked, verified at build time against the checksum
+ upstream publishes beside it. Unlike a bare binary drop it also ships bash,
+ zsh and fish completions and a manual page covering all 34 subcommands, both
+ generated from the shipped binary.
