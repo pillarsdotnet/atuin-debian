@@ -87,10 +87,17 @@ override_dh_auto_test:
 	# which is what made this look like a broken binary rather than a
 	# missing variable. The id comes from atuin's own "uuid" subcommand, so
 	# its format is whatever this binary expects.
+	#
+	# ATUIN_LOCAL_TIMEOUT IS RAISED because the default of a few seconds to
+	# get a SQLite connection is too short on a busy runner: the 26.10 build
+	# once failed with "failed to create the sqlite pool: pool timed out
+	# while waiting for an open connection" while the 26.04 build of the
+	# same commit passed. atuin reads it - an unparseable value makes it
+	# refuse to load its settings.
 	set -e; \
 	export HOME="$(CURDIR)/debian/staged/testhome"; \
 	export XDG_CONFIG_HOME="$$HOME/.config" XDG_DATA_HOME="$$HOME/.local/share"; \
-	export ATUIN_LOG=error; \
+	export ATUIN_LOG=error ATUIN_LOCAL_TIMEOUT=30; \
 	export ATUIN_SESSION="$$(./debian/staged/atuin uuid)"; \
 	id="$$(./debian/staged/atuin history start "true")"; \
 	test -n "$$id" || { echo "atuin history start printed no id" >&2; exit 1; }; \
