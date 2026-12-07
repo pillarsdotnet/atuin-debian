@@ -59,8 +59,9 @@ override_dh_auto_test:
 	$(RM) -r debian/staged/testhome
 	mkdir -p debian/staged/testhome
 	# A WRITE THEN A READ, which is what makes this a test of the program
-	# rather than of its argument parser: "history start" records a command
-	# and "stats" reads the database back and counts it.
+	# rather than of its argument parser: "history start" records a
+	# command, "history end" closes it out, and "stats" reads the database
+	# back and counts it.
 	#
 	# The path asserted is $$HOME/.atuin/data/history.db, which is where
 	# atuin puts it REGARDLESS of XDG_DATA_HOME - checked, because the first
@@ -68,14 +69,35 @@ override_dh_auto_test:
 	# while atuin was working perfectly. XDG_* are still exported so that a
 	# builder with them set cannot redirect anything outside the throwaway
 	# home.
+	# ATUIN_SESSION HAS TO BE SET HERE, and the reason is worth writing
+	# down, because it is how this test came to pass on a developer's
+	# machine and fail in a build container.
+	#
+	# atuin's shell hook exports ATUIN_SESSION, so it is always set in an
+	# interactive shell that has run "atuin init" - and a dpkg-buildpackage
+	# started from such a shell inherits it. In CI nothing has run the hook,
+	# so it is absent, and "atuin stats" dies with
+	#
+	#   Failed to find $$ATUIN_SESSION in the environment.
+	#   Check that you have correctly set up your shell.
+	#   Location: crates/atuin-client/src/database.rs:97:20
+	#
+	# Measured: "history start" does NOT need it - it mints its own id and
+	# exits 0 - so the write half passed and only the read-back failed,
+	# which is what made this look like a broken binary rather than a
+	# missing variable. The id comes from atuin's own "uuid" subcommand, so
+	# its format is whatever this binary expects.
 	set -e; \
 	export HOME="$(CURDIR)/debian/staged/testhome"; \
 	export XDG_CONFIG_HOME="$$HOME/.config" XDG_DATA_HOME="$$HOME/.local/share"; \
 	export ATUIN_LOG=error; \
-	./debian/staged/atuin history start "true" >/dev/null 2>&1; \
+	export ATUIN_SESSION="$$(./debian/staged/atuin uuid)"; \
+	id="$$(./debian/staged/atuin history start "true")"; \
+	test -n "$$id" || { echo "atuin history start printed no id" >&2; exit 1; }; \
 	test -f "$$HOME/.atuin/data/history.db" \
 	    || { echo "atuin created no history database under a throwaway HOME" >&2; \
 	         find "$$HOME" -type f 2>/dev/null >&2; exit 1; }; \
+	./debian/staged/atuin history end --exit 0 "$$id" >/dev/null; \
 	./debian/staged/atuin stats 2>/dev/null | grep -q 'Total commands: *1' \
 	    || { echo "atuin did not read back the command it recorded" >&2; \
 	         ./debian/staged/atuin stats >&2 2>&1 || true; exit 1; }
