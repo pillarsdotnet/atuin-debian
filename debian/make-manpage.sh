@@ -1,20 +1,28 @@
 #!/bin/bash
 # Build a manual page for a clap-based dispatcher from the binary itself.
 #
-# Generic on purpose: this estate now has three packages whose upstream ships a
-# subcommand-driven binary and no manual page (ruff, jujutsu, uv), and each
-# needed the same thing. "<tool> --help" lists subcommand summaries and
-# documents none of their options; the real documentation is in
-# "<tool> help <command>", so this asks the binary for each one.
+# Generic on purpose: several packages in this estate ship a subcommand-driven
+# binary with no manual page, and each needed the same thing. "<tool> --help"
+# lists subcommand summaries and documents none of their options; the real
+# documentation is in "<tool> help <command>", so this asks the binary for each
+# one.
+#
+# THIS FILE IS SHARED BYTE FOR BYTE between atuin-debian and zellij-debian, so
+# a fix to either belongs in both - "cmp" says whether they are still in step.
+# The copies in ruff, uv, jujutsu, forgejo-runner, lazyjira and rumdl predate
+# it and have each diverged; this is the newest and the one to copy from. The
+# header is written so that adding a package needs no edit here beyond the two
+# names above.
 #
 # It degrades correctly for a binary with no subcommands at all - uvx is one -
 # in which case no COMMANDS section is produced and the page is simply the
 # top-level help.
 #
-# SCOPE, STATED HONESTLY: the FIRST level only. "uv pip install" and
-# "uv tool run" have their own subcommands, and recursing into all of them
-# would multiply an already large page for diminishing return. SEE ALSO says
-# so and points at "<tool> help <command> <subcommand>".
+# SCOPE, STATED HONESTLY: the FIRST level only. Several of these subcommands
+# have their own - "uv pip install", "uv tool run", "zellij action" - and
+# recursing into all of them would multiply an already large page for
+# diminishing return. The COMMANDS section says so and points the reader at
+# "<tool> help <command> <subcommand>".
 #
 # Usage: make-manpage.sh <binary> <version> <output.1> <one-line description>
 set -euo pipefail
