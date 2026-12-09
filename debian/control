@@ -5,6 +5,43 @@ Maintainer: Robert August Vincent II <pillarsdotnet@gmail.com>
 Build-Depends:
  debhelper-compat (= 13),
  help2man,
+# For debian/orig-source.sh, which runs before the build: git to clone the
+# source at the pinned commit, ca-certificates for the TLS it does that over.
+ ca-certificates,
+ git,
+# THE COMPILER, and THIS IS THE ONE PLACE IT IS CHOSEN. It comes from
+# Ubuntu's own Rust backport staging PPA, not from the series, whose newest
+# rustc is 1.97 - too old for the siblings here, which declare rust-version
+# 1.98 and are held to it by cargo. .forgejo/build-check configures that
+# repository inside the build container keyed off this very package name, and
+# debian/rules and debian/orig-source.sh both read the version back out of
+# this line, so following a later rustc is a one-line change here. The
+# versioned package name is itself the version pin: the PPA carrying 1.99
+# changes nothing until this says so.
+ rustc-1.98,
+ cargo-1.98,
+# The audit wrapper, which drives that cargo and writes the crate list
+# into the binary. Without it the vulnerability scan reads nothing at all.
+ cargo-auditable,
+# OPENSSL, BECAUSE THIS WORKSPACE CHOSE native-tls AND NOT rustls. The
+# openssl-sys crate's build script locates the library through pkg-config and
+# refuses to guess:
+#
+#   Could not find directory of OpenSSL installation, and this `-sys` crate
+#   cannot proceed without this knowledge.
+#
+# That is a packaging requirement the binary repack never had, because a
+# repacked binary brought its own linkage already. It is also not a choice
+# made here: upstream patches axoasset precisely to stop reqwest's default-tls
+# feature pulling rustls and aws-lc-rs in beside the native-tls backend the
+# workspace actually uses, so OpenSSL is the backend upstream intends and
+# supplying it is following that rather than overriding it.
+#
+# The distribution's own OpenSSL, linked dynamically, so a security update to
+# libssl3 reaches this binary by upgrading a shared library rather than by
+# rebuilding and republishing this package.
+ libssl-dev,
+ pkg-config,
 Standards-Version: 4.7.0
 Homepage: https://github.com/atuinsh/atuin
 Rules-Requires-Root: no
@@ -14,14 +51,16 @@ Vcs-Browser: https://forgejo.bobbalisa.org/pillarsdotnet/atuin-debian
 Package: atuin
 Architecture: amd64
 Multi-Arch: foreign
-# ${misc:Depends} alone. The binary is statically linked, so it has no library
-# dependencies to declare, and naming one to fill the field would be false.
-# dpkg omits the field when the substitution is empty, which is correct and is
-# NOT the same as emitting an empty "Depends:" - that crashes
-# apt-xapian-index's relations plugin and aborts the index rebuild for the
-# whole system (Debian #1155492, Launchpad #2177236).
+# ${shlibs:Depends} IS CORRECT NOW, where it would have been wrong before.
+# This was a repack of upstream's statically linked musl binary, which had no
+# library dependencies to declare; it is now built from source against the
+# series' glibc and does. dh_shlibdeps fills it in, so the field is never
+# empty - an empty "Depends:" crashes apt-xapian-index's relations plugin and
+# aborts the index rebuild for the whole system (Debian #1155492, Launchpad
+# #2177236).
 Depends:
  ${misc:Depends},
+ ${shlibs:Depends},
 Description: shell history with search, sync and statistics
  atuin replaces the shell's history file with an SQLite database, recording
  the working directory, exit status, duration and session for every command,
@@ -42,8 +81,10 @@ Description: shell history with search, sync and statistics
  whose history has been through a later version, and why this estate builds
  this package rather than taking the archive's.
  .
- This package repackages the upstream release binary, which is built against
- musl and statically linked, verified at build time against the checksum
- upstream publishes beside it. Unlike a bare binary drop it also ships bash,
- zsh and fish completions and a manual page covering all 34 subcommands, both
- generated from the shipped binary.
+ This package is built from upstream's source at a pinned commit with a
+ pinned Rust toolchain, rather than repackaging the published binary, so that
+ the vulnerability scan has something to read: a prebuilt Rust binary carries
+ no record of its dependencies, and the build here writes that list into the
+ binary with cargo-auditable. It also ships bash, zsh and fish completions and
+ a manual page covering all 34 subcommands, both generated from the binary it
+ just built.
