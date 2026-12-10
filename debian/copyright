@@ -3,14 +3,26 @@ Upstream-Name: atuin
 Upstream-Contact: https://github.com/atuinsh/atuin/issues
 Source: https://github.com/atuinsh/atuin
 Comment:
- This package repackages a prebuilt binary published by upstream rather than
- compiling from source, so the licence below is the one upstream ships in the
- release tarball.
+ This package is built from upstream's source at the commit its release tag
+ names, so the terms below are taken from that tree rather than from a
+ published artifact. Through 18.27.0-1 it repacked a prebuilt binary, and
+ this paragraph said so.
  .
- The binary is statically linked and therefore carries code from atuin's
- dependencies as well, including a bundled SQLite. Upstream does not publish a
- combined licence listing for the release artifact; the terms below are the
- project's own.
+ A Rust binary links its dependencies statically whether or not the C library
+ is dynamic, so the binary carries code from the 843 crates Cargo.lock names,
+ all of which are present in this source package under debvendor/ with their
+ own licence files. Upstream does not publish a combined licence listing for
+ the release artifact and this packaging does not attempt to compose one; the
+ terms below are the project's own.
+ .
+ A bundled SQLite is still compiled in, so its terms travel with the binary
+ as before. OpenSSL is NOT: the source build links the distribution's libssl,
+ where upstream's release binary carried a static copy of OpenSSL 3.6.3 of
+ its own.
+ .
+ What the build records, which the repack could not, is WHICH crates those
+ are: the binary carries a .dep-v0 section written by cargo-auditable, so the
+ crate list travels with the package and a vulnerability scan can read it.
 
 Files: *
 Copyright: 2026 Atuin, Inc.

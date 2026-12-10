@@ -1,3 +1,13 @@
+atuin (18.27.0-3) unstable; urgency=medium
+
+  * Correct debian/copyright, which still described this package as a
+    repack of a prebuilt binary. It has been built from upstream's source
+    since 18.27.0-2, and the file ships as
+    /usr/share/doc/atuin/copyright, so the statement was published
+    rather than merely stale in the tree. No change to the build.
+
+ -- Robert August Vincent II <pillarsdotnet@gmail.com>  Wed, 09 Dec 2026 22:47:55 -0500
+
 atuin (18.27.0-2) unstable; urgency=medium
 
   * Build from source with cargo-auditable instead of repacking
