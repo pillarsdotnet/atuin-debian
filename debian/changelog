@@ -1,3 +1,10 @@
+atuin (18.29.0-1) unstable; urgency=medium
+
+  * Take upstream 18.29.0, linking the system zstd rather than the
+    crate's copy.
+
+ -- Robert August Vincent II <pillarsdotnet@gmail.com>  Tue, 22 Dec 2026 21:46:09 -0500
+
 atuin (18.27.0-3) unstable; urgency=medium
 
   * Correct debian/copyright, which still described this package as a

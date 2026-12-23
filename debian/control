@@ -47,6 +47,18 @@ Build-Depends:
 # rebuilding and republishing this package.
  libssl-dev,
  pkg-config,
+# ZSTD, FOR THE SAME REASON AND BY A DIFFERENT MECHANISM. 18.29.0 added zstd
+# compression to atuin-client, atuin-common and atuin-daemon, so zstd-sys is a
+# first-class dependency now rather than transitive noise. That crate bundles
+# zstd's own C source -- its version is literally 2.1.2+zstd.1.5.7 -- and
+# compiles it in, which lintian rejects as "embedded-library libzstd" and which
+# would make a zstd security update reach this binary only by rebuilding it.
+#
+# debian/rules sets ZSTD_SYS_USE_PKG_CONFIG, which sends the crate's build
+# script down its pkg-config branch instead. The series carries libzstd
+# 1.5.7+dfsg-4, the same 1.5.7 the crate would have built, so the bindings it
+# ships pre-generated match the headers found here exactly.
+ libzstd-dev,
 Standards-Version: 4.7.4
 Homepage: https://github.com/atuinsh/atuin
 Rules-Requires-Root: no

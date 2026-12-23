@@ -29,6 +29,12 @@ include /usr/share/dpkg/pkg-info.mk
 
 export CARGO_NET_OFFLINE = true
 export CARGO_HOME = $(CURDIR)/debian/cargo-home
+# LINK THE SYSTEM ZSTD RATHER THAN THE COPY THE CRATE CARRIES. zstd-sys builds
+# its bundled C source unless told otherwise, and the switch is this variable
+# rather than a cargo feature, so it needs no patch to upstream's manifests:
+# the build script reads it directly, ahead of the feature flags. See the
+# libzstd-dev entry in debian/control for why.
+export ZSTD_SYS_USE_PKG_CONFIG = 1
 # WHICH RUST, read from debian/control rather than written here, so the
 # compiler is named in one place only: apt installs what Build-Depends asks
 # for, and this uses what apt installed. Ubuntu's versioned rust packages
