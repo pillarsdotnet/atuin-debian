@@ -62,8 +62,8 @@ Build-Depends:
 Standards-Version: 4.7.4
 Homepage: https://github.com/atuinsh/atuin
 Rules-Requires-Root: no
-Vcs-Git: https://forgejo.bobbalisa.org/pillarsdotnet/atuin-debian.git
-Vcs-Browser: https://forgejo.bobbalisa.org/pillarsdotnet/atuin-debian
+Vcs-Git: https://github.com/pillarsdotnet/atuin-debian.git
+Vcs-Browser: https://github.com/pillarsdotnet/atuin-debian
 
 Package: atuin
 Architecture: amd64
