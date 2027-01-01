@@ -4,5 +4,5 @@
 # is no published sum for the source itself. A commit id is upstream's own
 # name for the tree. Raise it with the version in debian/changelog.
 #
-# v18.29.0
-d57805f70157da858c3d7fb6644315cc7720f1dc
+# v18.30.1
+c25713e9ec7989a8ca4865cb1531d52198ff0cbb
